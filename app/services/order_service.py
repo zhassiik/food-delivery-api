@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 
-from app.models import Customer, MenuItem, Order, OrderItem, Restaurant
+from app.models import Courier, Customer, MenuItem, Order, OrderItem, OrderStatusHistory, Restaurant
 
 # Which status can follow which status.
 # Statuses not listed as a "next" status are not allowed (e.g. moving backward).
@@ -39,8 +39,14 @@ def get_order(db, order_id):
     return order
 
 
-def get_orders(db, status=None, customer_id=None, restaurant_id=None):
-    """Return all orders, optionally filtered by status, customer or restaurant."""
+def check_order_access(order, current_user):
+    """An admin can access every order; a customer user only their own orders (403 otherwise)."""
+    if current_user.role != "admin" and order.customer_id != current_user.customer_id:
+        raise HTTPException(status_code=403, detail="You can access only your own orders")
+
+
+def get_orders(db, status=None, customer_id=None, restaurant_id=None, courier_id=None):
+    """Return all orders, optionally filtered by status, customer, restaurant or courier."""
     query = db.query(Order)
     if status is not None:
         query = query.filter(Order.status == status.value)
@@ -48,18 +54,31 @@ def get_orders(db, status=None, customer_id=None, restaurant_id=None):
         query = query.filter(Order.customer_id == customer_id)
     if restaurant_id is not None:
         query = query.filter(Order.restaurant_id == restaurant_id)
+    if courier_id is not None:
+        query = query.filter(Order.courier_id == courier_id)
     return query.order_by(Order.id).all()
 
 
 # ---------- Creating an order ----------
 
-def create_order(db, order_data):
+def create_order(db, order_data, current_user):
     """Validate a new order, calculate the total price and save it."""
 
+    # 0. Who is the order for?
+    #    A customer user always orders for themselves; an admin must say which customer.
+    if current_user.role == "admin":
+        if order_data.customer_id is None:
+            raise HTTPException(status_code=400, detail="customer_id is required when an admin creates an order")
+        customer_id = order_data.customer_id
+    else:
+        if order_data.customer_id is not None and order_data.customer_id != current_user.customer_id:
+            raise HTTPException(status_code=403, detail="You can create orders only for yourself")
+        customer_id = current_user.customer_id
+
     # 1. The customer must exist
-    customer = db.get(Customer, order_data.customer_id)
+    customer = db.get(Customer, customer_id)
     if customer is None:
-        raise HTTPException(status_code=404, detail=f"Customer with id {order_data.customer_id} not found")
+        raise HTTPException(status_code=404, detail=f"Customer with id {customer_id} not found")
 
     # 2. The restaurant must exist and be open
     restaurant = db.get(Restaurant, order_data.restaurant_id)
@@ -126,6 +145,8 @@ def create_order(db, order_data):
         delivery_address=delivery_address,
         status="pending",
         items=order_items,
+        # The first record of the status history
+        status_history=[OrderStatusHistory(old_status=None, new_status="pending")],
     )
     db.add(order)
     db.commit()
@@ -135,11 +156,17 @@ def create_order(db, order_data):
 
 # ---------- Changing the status ----------
 
-def change_order_status(db, order_id, new_status):
+def change_order_status(db, order_id, new_status, current_user):
     """Move an order to a new status if the transition is allowed."""
     order = get_order(db, order_id)
     current_status = order.status
     new_status = new_status.value  # Enum -> plain string, e.g. "confirmed"
+
+    # A customer may only cancel their own order; every other status change is done by an admin
+    if current_user.role != "admin":
+        check_order_access(order, current_user)
+        if new_status != "cancelled":
+            raise HTTPException(status_code=403, detail="Customers can only cancel their orders")
 
     if current_status in FINAL_STATUSES:
         raise HTTPException(
@@ -166,7 +193,55 @@ def change_order_status(db, order_id, new_status):
             ),
         )
 
+    # A courier must be assigned before the order can leave the restaurant
+    if new_status == "delivering" and order.courier_id is None:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Order {order_id} has no courier. Assign one with PATCH /orders/{order_id}/assign-courier",
+        )
+
+    # Change the status and save the change in the history, in ONE commit
     order.status = new_status
+    order.status_history.append(OrderStatusHistory(old_status=current_status, new_status=new_status))
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+# ---------- Courier and history ----------
+
+# A courier can be assigned only while the restaurant is working on the order
+STATUSES_FOR_COURIER = ["confirmed", "preparing"]
+
+
+def assign_courier(db, order_id, courier_id):
+    """Give the order to a courier who is working today and is not busy with another order."""
+    order = get_order(db, order_id)
+
+    if order.status not in STATUSES_FOR_COURIER:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Order {order_id} is '{order.status}'. "
+                f"A courier can be assigned only when the order is {STATUSES_FOR_COURIER}"
+            ),
+        )
+
+    if order.courier_id is not None:
+        raise HTTPException(status_code=409, detail=f"Order {order_id} already has courier {order.courier_id}")
+
+    courier = db.get(Courier, courier_id)
+    if courier is None:
+        raise HTTPException(status_code=404, detail=f"Courier with id {courier_id} not found")
+
+    if not courier.is_available:
+        raise HTTPException(status_code=409, detail=f"Courier '{courier.name}' is not working now")
+
+    # One courier delivers only one order at a time
+    if courier_has_active_order(db, courier_id):
+        raise HTTPException(status_code=409, detail=f"Courier '{courier.name}' is busy with another order")
+
+    order.courier_id = courier.id
     db.commit()
     db.refresh(order)
     return order
@@ -205,6 +280,15 @@ def customer_has_active_orders(db, customer_id):
     order = (
         db.query(Order)
         .filter(Order.customer_id == customer_id, Order.status.in_(ACTIVE_STATUSES))
+        .first()
+    )
+    return order is not None
+
+
+def courier_has_active_order(db, courier_id):
+    order = (
+        db.query(Order)
+        .filter(Order.courier_id == courier_id, Order.status.in_(ACTIVE_STATUSES))
         .first()
     )
     return order is not None

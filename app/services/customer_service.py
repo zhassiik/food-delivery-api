@@ -6,6 +6,12 @@ from app.models import Customer
 from app.services import order_service
 
 
+def check_customer_access(current_user, customer_id):
+    """An admin can access every customer; a customer user only their own profile (403 otherwise)."""
+    if current_user.role != "admin" and current_user.customer_id != customer_id:
+        raise HTTPException(status_code=403, detail="You can access only your own customer profile")
+
+
 def get_customer(db, customer_id):
     """Return the customer or raise 404 if it does not exist."""
     customer = db.get(Customer, customer_id)

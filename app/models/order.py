@@ -29,6 +29,13 @@ class Order(Base):
     # RESTRICT: the database refuses to delete a customer/restaurant that still has orders
     customer_id = Column(Integer, ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False, index=True)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id", ondelete="RESTRICT"), nullable=False, index=True)
+    # Empty (NULL) until a courier is assigned to the order
+    courier_id = Column(
+        Integer,
+        ForeignKey("couriers.id", ondelete="RESTRICT", name="fk_orders_courier_id_couriers"),
+        nullable=True,
+        index=True,
+    )
     total_price = Column(Numeric(10, 2), nullable=False)
     delivery_address = Column(String(200), nullable=False)
     status = Column(String(20), nullable=False, default="pending")
@@ -37,10 +44,22 @@ class Order(Base):
 
     customer = relationship("Customer", back_populates="orders")
     restaurant = relationship("Restaurant", back_populates="orders")
+    courier = relationship("Courier", back_populates="orders")
 
     # One order has many order items (one-to-many).
     # lazy="selectin" loads the items together with the order.
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan", lazy="selectin")
+
+    # One order has many status changes (one-to-many), oldest first
+    status_history = relationship(
+        "OrderStatusHistory",
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by="OrderStatusHistory.id",
+    )
+
+    # One order has at most one review (one-to-one): uselist=False gives one object, not a list
+    review = relationship("Review", back_populates="order", cascade="all, delete-orphan", uselist=False)
 
 
 class OrderItem(Base):

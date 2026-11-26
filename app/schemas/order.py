@@ -33,7 +33,8 @@ class OrderCreate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    customer_id: int = Field(examples=[1])
+    # Customers can leave it out (their own id is used). Admins must send it.
+    customer_id: Optional[int] = Field(default=None, examples=[1])
     restaurant_id: int = Field(examples=[1])
     items: List[OrderItemCreate] = Field(min_length=1)  # an order cannot be empty
     delivery_address: Optional[str] = Field(default=None, min_length=1, max_length=200)
@@ -43,6 +44,22 @@ class OrderStatusUpdate(BaseModel):
     """Body for PATCH /orders/{order_id}/status."""
 
     status: OrderStatus
+
+
+class AssignCourier(BaseModel):
+    """Body for PATCH /orders/{order_id}/assign-courier."""
+
+    courier_id: int = Field(examples=[1])
+
+
+class OrderStatusHistoryResponse(BaseModel):
+    """One status change of an order."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    old_status: Optional[OrderStatus]  # None for the first record (order created)
+    new_status: OrderStatus
+    changed_at: datetime
 
 
 class OrderItemResponse(BaseModel):
@@ -66,6 +83,7 @@ class OrderResponse(BaseModel):
     id: int
     customer_id: int
     restaurant_id: int
+    courier_id: Optional[int]  # None until a courier is assigned
     items: List[OrderItemResponse]
     total_price: float
     delivery_address: str
