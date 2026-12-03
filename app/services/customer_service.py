@@ -1,6 +1,7 @@
 """Business logic for customers."""
 
 from fastapi import HTTPException
+from sqlalchemy import select
 
 from app.models import Customer
 from app.services import order_service
@@ -22,13 +23,13 @@ def get_customer(db, customer_id):
 
 def check_phone_is_free(db, phone, current_customer_id=None):
     """Two customers cannot have the same phone number (409 Conflict)."""
-    other = db.query(Customer).filter(Customer.phone == phone).first()
+    other = db.scalar(select(Customer).where(Customer.phone == phone))
     if other is not None and other.id != current_customer_id:
         raise HTTPException(status_code=409, detail=f"Phone number {phone} is already used by another customer")
 
 
 def list_customers(db):
-    return db.query(Customer).order_by(Customer.id).all()
+    return db.scalars(select(Customer).order_by(Customer.id)).all()
 
 
 def create_customer(db, customer_data):

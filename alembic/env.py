@@ -13,7 +13,8 @@ from sqlalchemy import create_engine, pool
 from alembic import context
 
 import app.models  # noqa: F401  (imports every model, so all tables are known)
-from app.database import DATABASE_URL, Base
+from app.database import Base
+from app.config import settings
 
 config = context.config
 
@@ -28,7 +29,7 @@ target_metadata = Base.metadata
 def run_migrations_offline() -> None:
     """Generate SQL without connecting to the database (alembic upgrade head --sql)."""
     context.configure(
-        url=DATABASE_URL,
+        url=settings.database_url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -40,7 +41,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     """Connect to the database and apply the migrations."""
-    connectable = create_engine(DATABASE_URL, poolclass=pool.NullPool)
+    connectable = create_engine(settings.database_url, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)

@@ -1,7 +1,7 @@
 """Business logic for reviews."""
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import func, select
 
 from app.models import Order, Review
 from app.services import order_service, restaurant_service
@@ -11,8 +11,8 @@ def create_review(db, order_id, review_data, current_user):
     """A customer can review an order only once, and only after it was delivered."""
     order = order_service.get_order(db, order_id)
 
-    # Only the customer who placed the order can review it (admins cannot write reviews)
-    if order.customer_id != current_user.customer_id:
+    # Only the customer who placed the order can review it
+    if current_user.role != "customer" or order.customer_id != current_user.customer_id:
         raise HTTPException(status_code=403, detail="You can review only your own orders")
 
     if order.status != "delivered":
@@ -38,33 +38,32 @@ def get_review(db, order_id):
     return order.review
 
 
-def list_restaurant_reviews(db, restaurant_id):
-    # 404 if the restaurant does not exist
-    restaurant_service.get_restaurant(db, restaurant_id)
+def list_restaurant_reviews(db, restaurant_id, limit=50, offset=0):
+    restaurant_service.get_restaurant(db, restaurant_id)  # 404 if the restaurant does not exist
 
-    # Reviews are linked to orders, so JOIN orders to filter by restaurant
-    return (
-        db.query(Review)
+    # Reviews are linked to orders, so JOIN orders to filter by restaurant. Newest first.
+    query = (
+        select(Review)
         .join(Order)
-        .filter(Order.restaurant_id == restaurant_id)
-        .order_by(Review.id)
-        .all()
+        .where(Order.restaurant_id == restaurant_id)
+        .order_by(Review.id.desc())
+        .limit(limit)
+        .offset(offset)
     )
+    return db.scalars(query).all()
+
+
+def rating_of(db, restaurant_id):
+    """(review_count, average_rating) calculated by PostgreSQL with COUNT and AVG."""
+    review_count, average = db.execute(
+        select(func.count(Review.id), func.avg(Review.rating))
+        .join(Order)
+        .where(Order.restaurant_id == restaurant_id)
+    ).one()
+    return review_count, (round(float(average), 2) if average is not None else None)
 
 
 def get_restaurant_rating(db, restaurant_id):
-    """Average rating and number of reviews, calculated by PostgreSQL (COUNT and AVG)."""
     restaurant_service.get_restaurant(db, restaurant_id)
-
-    review_count, average = (
-        db.query(func.count(Review.id), func.avg(Review.rating))
-        .join(Order)
-        .filter(Order.restaurant_id == restaurant_id)
-        .one()
-    )
-
-    average_rating = None
-    if average is not None:
-        average_rating = round(float(average), 2)
-
+    review_count, average_rating = rating_of(db, restaurant_id)
     return {"restaurant_id": restaurant_id, "review_count": review_count, "average_rating": average_rating}
