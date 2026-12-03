@@ -1,25 +1,20 @@
 """
-Database connection.
-
-The connection string is read from the DATABASE_URL environment variable.
-For local development it is stored in the .env file (see .env.example).
+Database connection: engine, sessions, the Base class of all models,
+and SessionDep, the dependency that gives every request its own session.
 """
 
-import os
+from typing import Annotated
 
-from dotenv import load_dotenv
+from fastapi import Depends
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-# Read variables from the .env file into the environment
-load_dotenv()
+from app.config import settings
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is not set. Copy .env.example to .env and fill in your database settings.")
-
-# The engine manages the connections to PostgreSQL
-engine = create_engine(DATABASE_URL)
+# The engine manages the connections to PostgreSQL.
+# pool_pre_ping=True checks a connection before using it: a cloud database (Neon)
+# closes idle connections, and without this check the first request after a pause would fail.
+engine = create_engine(settings.database_url, pool_pre_ping=True)
 
 # Every request gets its own session (a "conversation" with the database)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
@@ -37,3 +32,7 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+# Use it in a route as:  def my_route(db: SessionDep): ...
+SessionDep = Annotated[Session, Depends(get_db)]

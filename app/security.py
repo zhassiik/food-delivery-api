@@ -1,51 +1,59 @@
 """
-Password hashing and JWT tokens.
+Password hashing (Argon2) and JWT access tokens.
 
-SECRET_KEY is read from the environment (.env file). Anyone who knows it can create valid tokens,
-so it must never be pushed to GitHub.
+Passwords: Argon2 is the recommended password hashing algorithm. It is one-way, salted and
+deliberately slow (it also uses a lot of memory), so stolen hashes are very hard to crack.
+Accounts created before this version have bcrypt hashes: they still work, and they are
+upgraded to Argon2 automatically the next time the user logs in.
 """
 
-import os
 from datetime import datetime, timedelta, timezone
 
-import bcrypt
 import jwt
-from dotenv import load_dotenv
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
+from pwdlib.hashers.bcrypt import BcryptHasher
 
-load_dotenv()
+from app.config import settings
 
-SECRET_KEY = os.getenv("SECRET_KEY")
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is not set. Add it to your .env file (see .env.example).")
-
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+# The first hasher creates new hashes; the others are only used to check old hashes
+password_hasher = PasswordHash((Argon2Hasher(), BcryptHasher()))
 
 
 def hash_password(password):
-    """Turn a plain password into a bcrypt hash. A new random salt is used every time."""
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    """Turn a plain password into an Argon2 hash like "$argon2id$v=19$m=65536,t=3,p=4$..."."""
+    return password_hasher.hash(password)
 
 
 def verify_password(password, password_hash):
-    """Check a plain password against the saved hash."""
-    password_bytes = password.encode("utf-8")
-    if len(password_bytes) > 72:  # bcrypt cannot check longer passwords
-        return False
-    return bcrypt.checkpw(password_bytes, password_hash.encode("utf-8"))
+    """Check a password against the saved hash.
+
+    Returns (is_correct, new_hash). new_hash is not None when the saved hash uses an old
+    algorithm (bcrypt): the caller saves new_hash, so the account moves to Argon2.
+    """
+    try:
+        return password_hasher.verify_and_update(password, password_hash)
+    except Exception:
+        # A broken or unknown hash format is treated as a wrong password
+        return False, None
 
 
-def create_access_token(user_id, role):
-    """Create a signed JWT that says who the user is and when the token expires."""
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+def create_access_token(user_id):
+    """Create a signed JWT. It only says WHO the user is (sub) and how long the token is valid.
+
+    The role is NOT put into the token: it is read from the database on every request,
+    so a role change or a disabled account takes effect immediately.
+    """
+    now = datetime.now(timezone.utc)
     payload = {
-        "sub": str(user_id),  # "subject": the user id
-        "role": role,
-        "exp": expire,        # PyJWT rejects the token after this time
+        "sub": str(user_id),  # subject: the user id
+        "iat": now,           # issued at
+        "exp": now + timedelta(minutes=settings.access_token_expire_minutes),  # expiration
     }
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
 
 
 def decode_access_token(token):
-    """Check the signature and expiry time. Raises jwt.InvalidTokenError if the token is bad."""
-    return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    """Check the signature and the expiry time. Raises jwt.InvalidTokenError if the token is bad."""
+    # algorithms is an explicit allow-list: a token with any other algorithm is rejected
+    return jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])

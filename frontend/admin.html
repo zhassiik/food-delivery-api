@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overview · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <h1>Overview</h1>
+    <div class="stat-grid" id="stats"></div>
+    <div class="two-columns even">
+      <section class="card">
+        <h2>Orders by status</h2>
+        <div id="by-status"></div>
+      </section>
+      <section class="card">
+        <h2>Top restaurants by revenue</h2>
+        <div id="top"></div>
+      </section>
+    </div>
+    <div class="row-between">
+      <h2>Latest orders</h2>
+      <a href="orders.html" class="small">All orders &rarr;</a>
+    </div>
+    <div class="list" id="latest"></div>
+  </main>
+
+  <script type="module" src="js/pages/admin.js"></script>
+</body>
+</html>

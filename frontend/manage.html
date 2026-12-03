@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage restaurant · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <a id="back" class="muted small" href="index.html">&larr; Public page</a>
+    <h1 id="name">Restaurant</h1>
+    <div id="stats"></div>
+    <div class="two-columns wide-right">
+      <section>
+        <h2>Menu</h2>
+        <form id="item-form" class="card form add-item">
+          <strong>Add a dish</strong>
+          <div id="item-message"></div>
+          <div class="form-row">
+            <input name="name" placeholder="Name" required maxlength="100" />
+            <input name="category" placeholder="Category (e.g. Сусындар)" list="categories" maxlength="50" />
+            <input name="price" placeholder="Price, ₸" type="number" step="1" min="1" required />
+          </div>
+          <input name="description" placeholder="Description (optional)" maxlength="300" />
+          <datalist id="categories"></datalist>
+          <button class="btn btn-sm" type="submit">Add to menu</button>
+        </form>
+        <div id="menu"></div>
+      </section>
+
+      <aside class="card">
+        <h2>Settings</h2>
+        <div id="settings-message"></div>
+        <form id="settings-form" class="form">
+          <label class="checkbox switch"><input type="checkbox" name="is_open" /> <span id="open-text">Open</span></label>
+          <label>Name <input name="name" required maxlength="100" /></label>
+          <label>Cuisine <input name="cuisine_type" required maxlength="50" /></label>
+          <label>Address <input name="address" required maxlength="200" /></label>
+          <div class="form-row">
+            <label>Delivery fee, ₸ <input name="delivery_fee" type="number" step="1" min="0" max="100000" required /></label>
+            <label>Min. order, ₸ <input name="min_order_amount" type="number" step="1" min="0" max="100000" required /></label>
+          </div>
+          <label id="owner-field" hidden>Owner <select name="owner_id"></select></label>
+          <button class="btn" type="submit">Save settings</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/manage.js"></script>
+</body>
+</html>

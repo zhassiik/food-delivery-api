@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orders · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <div class="page-header">
+      <div>
+        <h1 id="title">Orders</h1>
+        <p class="muted small">Updates automatically every 15 seconds.</p>
+      </div>
+      <select id="status-filter" aria-label="Filter by status">
+        <option value="">All statuses</option><option value="pending">pending</option><option value="confirmed">confirmed</option><option value="preparing">preparing</option><option value="delivering">delivering</option><option value="delivered">delivered</option><option value="cancelled">cancelled</option>
+      </select>
+    </div>
+    <div id="list"></div>
+    <div class="pager" id="pager" hidden>
+      <button class="btn btn-light btn-sm" id="prev">&larr; Newer</button>
+      <span class="muted small" id="page-number"></span>
+      <button class="btn btn-light btn-sm" id="next">Older &rarr;</button>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/orders.js"></script>
+</body>
+</html>

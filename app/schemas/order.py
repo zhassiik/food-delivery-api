@@ -46,10 +46,13 @@ class OrderStatusUpdate(BaseModel):
     status: OrderStatus
 
 
-class AssignCourier(BaseModel):
-    """Body for PATCH /orders/{order_id}/assign-courier."""
+class CourierAssignment(BaseModel):
+    """Body for PUT /orders/{order_id}/courier.
 
-    courier_id: int = Field(examples=[1])
+    Admin: courier_id is required. Courier: leave it empty to take the order yourself.
+    """
+
+    courier_id: Optional[int] = Field(default=None, examples=[1])
 
 
 class OrderStatusHistoryResponse(BaseModel):
@@ -60,6 +63,8 @@ class OrderStatusHistoryResponse(BaseModel):
     old_status: Optional[OrderStatus]  # None for the first record (order created)
     new_status: OrderStatus
     changed_at: datetime
+    changed_by_username: Optional[str]
+    changed_by_role: Optional[str]
 
 
 class OrderItemResponse(BaseModel):
@@ -82,10 +87,16 @@ class OrderResponse(BaseModel):
 
     id: int
     customer_id: int
+    customer_name: str
     restaurant_id: int
+    restaurant_name: str
     courier_id: Optional[int]  # None until a courier is assigned
+    courier_name: Optional[str]
     items: List[OrderItemResponse]
-    total_price: float
+    items_total: float         # price of the food
+    delivery_fee: float
+    total_price: float         # items_total + delivery_fee
     delivery_address: str
     status: OrderStatus
+    has_review: bool
     created_at: datetime

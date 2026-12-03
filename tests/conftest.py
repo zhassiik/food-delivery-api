@@ -47,15 +47,17 @@ def client():
 
 # ---------- helpers ----------
 
-def register(client, email, phone, password="password123", name="Test User", address="1 Test Street"):
+def register(client, email, phone, password="password123", name="Test User", address="1 Test Street", username=None):
+    username = username or email.split("@")[0].replace(".", "_")
     return client.post(
         "/auth/register",
-        json={"email": email, "password": password, "name": name, "phone": phone, "address": address},
+        json={"email": email, "username": username, "password": password, "name": name, "phone": phone,
+              "address": address},
     )
 
 
 def login(client, email, password):
-    # /auth/login is an OAuth2 form: the email goes into the "username" field
+    # /auth/login is an OAuth2 form: the email (or username) goes into the "username" field
     return client.post("/auth/login", data={"username": email, "password": password})
 
 
@@ -70,13 +72,22 @@ def make_customer(client, email, phone, password="password123"):
     return bearer(token), user["customer_id"]
 
 
+def make_staff(client, admin_headers, role, email, **extra):
+    """The admin creates an owner / courier / admin account, then it logs in. Returns (headers, user)."""
+    body = {"email": email, "username": email.split("@")[0], "password": "password123", "role": role, **extra}
+    response = client.post("/users", json=body, headers=admin_headers)
+    assert response.status_code == 201, response.text
+    token = login(client, email, "password123").json()["access_token"]
+    return bearer(token), response.json()
+
+
 # ---------- fixtures with ready users ----------
 
 @pytest.fixture
 def admin_headers(client):
     # Admins cannot register through the API, so the test creates one directly in the database
     db = SessionLocal()
-    db.add(User(email=ADMIN_EMAIL, password_hash=hash_password(ADMIN_PASSWORD), role="admin"))
+    db.add(User(email=ADMIN_EMAIL, username="admin", password_hash=hash_password(ADMIN_PASSWORD), role="admin"))
     db.commit()
     db.close()
     token = login(client, ADMIN_EMAIL, ADMIN_PASSWORD).json()["access_token"]
@@ -94,11 +105,27 @@ def john(client):
 
 
 @pytest.fixture
-def menu(client, admin_headers):
-    """An open restaurant with two menu items, created by the admin. Returns (restaurant_id, [item ids])."""
+def owner(client, admin_headers):
+    """A restaurant owner. Returns (headers, user)."""
+    return make_staff(client, admin_headers, "owner", "owner@test.com")
+
+
+@pytest.fixture
+def courier(client, admin_headers):
+    """A courier with an account, already on shift. Returns (headers, user)."""
+    headers, user = make_staff(client, admin_headers, "courier", "courier@test.com", name="Daniyar", phone="+7-701-1")
+    assert client.patch("/couriers/me", json={"is_available": True}, headers=headers).status_code == 200
+    return headers, user
+
+
+@pytest.fixture
+def menu(client, admin_headers, owner):
+    """An open restaurant of the "owner" fixture with two menu items. Returns (restaurant_id, [item ids])."""
+    _, owner_user = owner
     restaurant = client.post(
         "/restaurants",
-        json={"name": "Burger House", "cuisine_type": "American", "address": "25 Oak Avenue"},
+        json={"name": "Burger House", "cuisine_type": "American", "address": "25 Oak Avenue",
+              "delivery_fee": 1.0, "owner_id": owner_user["id"]},
         headers=admin_headers,
     ).json()
     item_ids = []
@@ -116,3 +143,16 @@ def place_order(client, headers, menu, **extra):
     restaurant_id, item_ids = menu
     body = {"restaurant_id": restaurant_id, "items": [{"menu_item_id": item_ids[0], "quantity": 2}], **extra}
     return client.post("/orders", json=body, headers=headers)
+
+
+def set_status(client, order_id, status, headers):
+    return client.patch(f"/orders/{order_id}/status", json={"status": status}, headers=headers)
+
+
+def deliver(client, order_id, owner_headers, courier_headers):
+    """The full happy path: owner confirms, courier takes the order, owner prepares, courier delivers."""
+    assert set_status(client, order_id, "confirmed", owner_headers).status_code == 200
+    assert client.put(f"/orders/{order_id}/courier", json={}, headers=courier_headers).status_code == 200
+    assert set_status(client, order_id, "preparing", owner_headers).status_code == 200
+    assert set_status(client, order_id, "delivering", courier_headers).status_code == 200
+    assert set_status(client, order_id, "delivered", courier_headers).status_code == 200

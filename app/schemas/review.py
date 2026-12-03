@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ReviewCreate(BaseModel):
-    """Data the client sends to review a delivered order."""
+    """Data the customer sends to review a delivered order."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -14,14 +14,13 @@ class ReviewCreate(BaseModel):
 
 
 class ReviewResponse(BaseModel):
-    """Data the API returns for a review."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     order_id: int
     rating: int
     comment: str
+    customer_name: str
     created_at: datetime
 
 

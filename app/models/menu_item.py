@@ -1,5 +1,7 @@
-from sqlalchemy import Boolean, CheckConstraint, Column, ForeignKey, Integer, Numeric, String
-from sqlalchemy.orm import relationship
+from decimal import Decimal
+
+from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -11,18 +13,15 @@ class MenuItem(Base):
         CheckConstraint("price > 0", name="ck_menu_items_price_positive"),
     )
 
-    id = Column(Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     # Foreign key: every menu item belongs to one restaurant
-    restaurant_id = Column(
-        Integer,
-        ForeignKey("restaurants.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    name = Column(String(100), nullable=False)
-    description = Column(String(300), nullable=False, default="")
+    restaurant_id: Mapped[int] = mapped_column(ForeignKey("restaurants.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(300), default="")
+    # Menu section, e.g. "Pizza", "Drinks", "Desserts"
+    category: Mapped[str] = mapped_column(String(50), default="Main", server_default="Main")
     # Numeric(10, 2) stores money exactly, e.g. 8.50 (float could give 8.4999...)
-    price = Column(Numeric(10, 2), nullable=False)
-    is_available = Column(Boolean, nullable=False, default=True)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    is_available: Mapped[bool] = mapped_column(default=True)
 
-    restaurant = relationship("Restaurant", back_populates="menu_items")
+    restaurant: Mapped["Restaurant"] = relationship(back_populates="menu_items")
