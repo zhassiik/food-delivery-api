@@ -5,7 +5,7 @@ import { IS_LOCAL } from "../config.js";
 import { initPage } from "../layout.js";
 import { $, alertHtml, errorHtml, formData, getParam, whileBusy } from "../ui.js";
 
-// Sample accounts from app/seed.py, to try every role with one click.
+// Accounts in our local database, to try every role with one click.
 // Shown only on localhost: a deployed site must not advertise passwords.
 const DEMO_ACCOUNTS = [
   ["customer", "alex@example.com", "alex12345"],
@@ -36,7 +36,7 @@ async function main() {
     const demo = $("#demo");
     demo.hidden = false;
     demo.innerHTML = `
-      <p class="small"><strong>Demo accounts</strong> (from <code>python -m app.seed</code>, shown only on localhost)</p>
+      <p class="small"><strong>Demo accounts</strong> (our local database, shown only on localhost)</p>
       <div class="actions">
         ${DEMO_ACCOUNTS.map(([role], index) => `<button class="btn btn-light btn-sm" data-index="${index}">${role}</button>`).join("")}
       </div>`;

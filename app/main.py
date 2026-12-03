@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
@@ -15,7 +18,8 @@ app = FastAPI(
 )
 
 # CORS: the browser lets a website call this API only if the website's origin is in this list.
-# The HTML/JS frontend runs on another origin (localhost:5173 locally, *.vercel.app online).
+# Locally the HTML/JS frontend can run on another origin (python3 -m http.server 5173).
+# Online the site is served by this same server (see the end of this file), so no CORS is needed there.
 # CORS is a browser rule, NOT a permission check: every endpoint still checks the JWT and the role.
 app.add_middleware(
     CORSMiddleware,
@@ -46,11 +50,15 @@ app.include_router(reviews.router)
 app.include_router(stats.router)
 
 
-@app.get("/", tags=["Root"])
-def root():
-    return {"message": "Food Delivery Service API is running. Open /docs to test it."}
-
-
 @app.get("/health", tags=["Health"])
 def health():
     return {"status": "ok"}
+
+
+# The website (frontend/ folder: HTML, CSS, JS) is served by the same server:
+# "/" -> frontend/index.html, "/login.html" -> frontend/login.html, "/css/style.css" ...
+# It is mounted LAST, so the API routes above (/restaurants, /orders, /docs ...) are matched first.
+# Online the site and the API then share one address, so the browser needs no CORS for it.
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

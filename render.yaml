@@ -1,24 +1,33 @@
-# Render Blueprint: describes the backend web service.
-# Render reads this file when you choose "New > Blueprint" and connect the GitHub repository.
+# Render Blueprint: deploys EVERYTHING with one click.
+#   - a PostgreSQL database
+#   - one web service that runs the FastAPI backend AND serves the website (frontend/ folder)
+# In Render choose "New > Blueprint" and connect the GitHub repository.
+
+databases:
+  - name: food-delivery-db
+    plan: free
+    databaseName: food_delivery
+    user: food_delivery
+
 services:
   - type: web
     name: food-delivery-api
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    # 1) create/update the tables  2) add sample data (skipped if it exists)  3) start the server
+    # 1) create/update the tables  2) create the first admin (skipped if it exists)  3) start the server
     startCommand: alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.9"
-      - key: DATABASE_URL          # Neon connection string (entered by hand in the Render dashboard)
-        sync: false
+      - key: DATABASE_URL          # taken automatically from the database above
+        fromDatabase:
+          name: food-delivery-db
+          property: connectionString
       - key: SECRET_KEY            # Render generates a random value
         generateValue: true
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "60"
-      - key: CORS_ORIGINS          # the Vercel address of the frontend, e.g. https://food-delivery.vercel.app
-        sync: false
-      - key: ADMIN_PASSWORD        # password of the sample admin account
+      - key: ADMIN_PASSWORD        # password of the first admin account (you type it in the Render dashboard)
         sync: false

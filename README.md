@@ -1,8 +1,8 @@
 # Food Delivery Service
 
 > **Live demo**
-> - Website (Vercel): **LIVE_FRONTEND_URL**
-> - API docs (FastAPI, Render): **LIVE_BACKEND_URL/docs**
+> - Website (Render): **LIVE_URL**
+> - API docs (Swagger): **LIVE_URL/docs**
 >
 > The free Render server sleeps when nobody uses it: the first request can take up to a minute.
 
@@ -87,10 +87,7 @@ customer places ─► owner confirms ─► owner prepares ─► courier picks
 - `fetch` with `async` / `await` and JSON
 - `localStorage` (token and cart), `setInterval` (auto-refresh)
 
-**Hosting:**
-- Vercel (frontend)
-- Render (backend)
-- Neon (PostgreSQL in the cloud)
+**Hosting:** Render: one web service (FastAPI + the website) and one PostgreSQL database, both from `render.yaml`.
 
 ## Roles and permissions
 
@@ -148,7 +145,7 @@ food-delivery-api/
 │   ├── index.html, restaurant.html, login.html, ...   # 15 pages, one HTML file each
 │   ├── css/style.css           # all styles (variables, flex, grid, responsive)
 │   └── js/
-│       ├── config.js           # API address (localhost or the Render address)
+│       ├── config.js           # API address (localhost:8000 or the same address as the site)
 │       ├── api.js              # fetch wrapper: base URL, JWT header, error messages, 401 handling
 │       ├── auth.js             # login (email or username), register, logout, current user
 │       ├── cart.js             # cart saved in localStorage
@@ -261,8 +258,12 @@ Nothing to install: the browser loads the HTML, CSS and JS files directly.
 A small web server is still needed because browsers do not load ES modules from `file://`.
 (The VS Code "Live Server" extension works too.)
 
-On `localhost` the site talks to `http://localhost:8000` and the login page shows one-click buttons
-for the sample accounts. On any other address it uses the online API from `js/config.js` and hides the buttons.
+**Even simpler:** the FastAPI server also serves the site, so with only the backend running you can open
+**http://localhost:8000** and use the website there. This is exactly how it works online.
+
+`js/config.js` chooses the API address: from port 5173 it calls `http://localhost:8000`,
+otherwise the same address the page came from. On `localhost` the login page also shows one-click buttons
+for the accounts in our local database; online they are hidden.
 
 ### 4. Tests
 ```bash
@@ -299,18 +300,28 @@ The tests delete all data in `TEST_DATABASE_URL`, so it must be a separate datab
 
 ## Deployment
 
-| Part | Platform | Settings |
-|------|----------|----------|
-| Database | **Neon** | create a project, copy the connection string |
-| Backend | **Render** (`render.yaml`) | `DATABASE_URL` = Neon string, `SECRET_KEY` (generated), `CORS_ORIGINS` = Vercel address, `ADMIN_PASSWORD` |
-| Frontend | **Vercel** | Root Directory `frontend`, Framework "Other", no build command. Put the Render address into `ONLINE_API_URL` in `frontend/js/config.js` |
+Everything is deployed to **Render** together, from one file, `render.yaml` (a Render *Blueprint*):
 
-On every deploy, Render runs three commands in order:
-1. `alembic upgrade head`
-2. `python -m app.seed`, which creates the admin account if it is missing
-3. Uvicorn
+| Part | What Render creates |
+|------|---------------------|
+| Database | PostgreSQL `food-delivery-db` (free plan) |
+| Web service | `food-delivery-api`: FastAPI backend **and** the website from `frontend/`, at one address |
+| Settings | `DATABASE_URL` is taken from the database, `SECRET_KEY` is generated, `ADMIN_PASSWORD` you type yourself |
 
-Secrets are set only in the platforms' dashboards.
+Steps:
+1. render.com → **New → Blueprint** → choose this GitHub repository → enter `ADMIN_PASSWORD` → **Apply**.
+2. Render installs `requirements.txt`, then on every start runs
+   `alembic upgrade head` (tables) → `python -m app.seed` (first admin) → Uvicorn.
+3. Open `https://<service>.onrender.com`: the website; `/docs`: Swagger.
+4. The new database is empty (only the admin). To copy our restaurants into it, take the database's
+   **External Database URL** from the Render dashboard and load a data-only dump of the local database:
+   ```bash
+   pg_dump --data-only --no-owner --exclude-table=alembic_version "postgresql://localhost/food_delivery" > data.sql
+   psql "<External Database URL>" -f data.sql
+   ```
+
+Because the site and the API have the same address, the browser needs no CORS settings online.
+Secrets are set only in the Render dashboard, never in git.
 
 ## Migrations (Alembic)
 
