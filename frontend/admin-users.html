@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Users · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <h1>Users</h1>
+    <div class="two-columns wide-left">
+      <section>
+        <div class="inline-form">
+          <input id="search" type="search" placeholder="Search email or username..." />
+          <select id="role-filter" aria-label="Filter by role">
+            <option value="">All roles</option>
+            <option value="customer">customer</option>
+            <option value="owner">owner</option>
+            <option value="courier">courier</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+        <div id="users"></div>
+      </section>
+
+      <aside class="card">
+        <h2>New staff account</h2>
+        <p class="muted small">Customers sign up themselves. Staff accounts are created here.</p>
+        <div id="create-message"></div>
+        <form id="create-form" class="form">
+          <label>Role
+            <select name="role">
+              <option value="owner">Restaurant owner</option>
+              <option value="courier">Courier</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </label>
+          <label>Email <input name="email" type="email" required /></label>
+          <label>Username <input name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" /></label>
+          <label>Temporary password <input name="password" type="password" required minlength="8" autocomplete="new-password" /></label>
+          <div id="courier-fields" class="form" hidden>
+            <label>Courier name <input name="name" /></label>
+            <label>Phone <input name="phone" minlength="3" /></label>
+          </div>
+          <button class="btn" type="submit">Create account</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/admin-users.js"></script>
+</body>
+</html>

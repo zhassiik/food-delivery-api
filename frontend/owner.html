@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <div class="page-header">
+      <div>
+        <h1>Restaurant dashboard</h1>
+        <p class="muted small">Incoming orders update automatically every 10 seconds.</p>
+      </div>
+    </div>
+    <h2>My restaurants</h2>
+    <div id="restaurants"></div>
+    <h2 class="section-title">Order board</h2>
+    <div id="board"></div>
+  </main>
+
+  <script type="module" src="js/pages/owner.js"></script>
+</body>
+</html>

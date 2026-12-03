@@ -1,13 +1,38 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Food Delivery</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurants · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <section class="hero">
+      <h1>Hungry? Order from your favourite places</h1>
+      <p class="muted">Fresh food from Almaty restaurants, delivered by our couriers. Track every order live.</p>
+      <input id="search" class="search" type="search" placeholder="Search restaurants or cuisines..." />
+    </section>
+
+    <div class="toolbar">
+      <div class="chips" id="chips"></div>
+      <div class="filters">
+        <label class="checkbox"><input type="checkbox" id="open-only" /> Open now</label>
+        <select id="sort" aria-label="Sort by">
+          <option value="name">Name</option>
+          <option value="rating">Top rated</option>
+          <option value="delivery_fee">Lowest delivery fee</option>
+          <option value="newest">Newest</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="list"></div>
+  </main>
+
+  <script type="module" src="js/pages/restaurants.js"></script>
+</body>
 </html>

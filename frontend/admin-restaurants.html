@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurants · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <h1>Restaurants</h1>
+    <div class="two-columns wide-left">
+      <div id="restaurants"></div>
+      <aside class="card">
+        <h2>New restaurant</h2>
+        <div id="create-message"></div>
+        <form id="create-form" class="form">
+          <label>Name <input name="name" required maxlength="100" /></label>
+          <label>Cuisine <input name="cuisine_type" required maxlength="50" /></label>
+          <label>Address <input name="address" required maxlength="200" /></label>
+          <div class="form-row">
+            <label>Delivery fee, ₸ <input name="delivery_fee" type="number" step="1" min="0" max="100000" value="0" required /></label>
+            <label>Min. order, ₸ <input name="min_order_amount" type="number" step="1" min="0" max="100000" value="0" required /></label>
+          </div>
+          <label>Owner <select name="owner_id" id="owner-select"><option value="">— no owner yet —</option></select></label>
+          <button class="btn" type="submit">Create restaurant</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/admin-restaurants.js"></script>
+</body>
+</html>

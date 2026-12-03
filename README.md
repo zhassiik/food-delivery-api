@@ -1,7 +1,7 @@
 # Food Delivery Service
 
 > **Live demo**
-> - Website (React, Vercel): **LIVE_FRONTEND_URL**
+> - Website (Vercel): **LIVE_FRONTEND_URL**
 > - API docs (FastAPI, Render): **LIVE_BACKEND_URL/docs**
 >
 > The free Render server sleeps when nobody uses it: the first request can take up to a minute.
@@ -11,7 +11,7 @@ A food delivery platform with **four roles**. **Customers** order food, **restau
 
 The project has two parts:
 - a REST API built with **FastAPI**, **PostgreSQL**, **SQLAlchemy 2.0** and **Alembic**;
-- a **React** web app for it.
+- a web site for it in plain **HTML, CSS and JavaScript** (ES modules, DOM, `fetch`), with no framework and no build step.
 
 Every order moves through one shared process, and every step is done by the right role:
 
@@ -27,7 +27,7 @@ customer places ─► owner confirms ─► owner prepares ─► courier picks
 | Assignment 5 | REST API with in-memory storage |
 | Assignment 6 | PostgreSQL + SQLAlchemy models + Alembic migrations; couriers, reviews, order status history |
 | Assignment 7 | JWT authentication, bcrypt passwords, roles (admin / customer), ownership checks, pytest |
-| Assignment 8 | React frontend, deployment (Vercel + Render + Neon) |
+| Assignment 8 | Web frontend, deployment (Vercel + Render + Neon) |
 | **Final upgrade** | See the list below |
 
 **What the final upgrade added:**
@@ -51,7 +51,7 @@ customer places ─► owner confirms ─► owner prepares ─► courier picks
 - **Modern code**
   - SQLAlchemy 2.0 style: `Mapped`, `mapped_column`, `select()`.
   - Reusable FastAPI dependencies with `Annotated`.
-- **New frontend**
+- **New frontend** (plain HTML / CSS / JavaScript, one page = one HTML file + one JS module)
   - A persistent cart.
   - Role dashboards: owner order board, courier screen, admin overview with charts.
   - Live order tracking (auto-refresh and a progress bar).
@@ -80,7 +80,12 @@ customer places ─► owner confirms ─► owner prepares ─► courier picks
 - pytest + httpx
 - Uvicorn
 
-**Frontend:** React 18, Vite, React Router.
+**Frontend** (no framework, no npm, no build step)
+- HTML5: one file per page, semantic tags, forms with built-in validation
+- CSS3: variables, Flexbox, Grid, media queries (responsive)
+- JavaScript ES modules (`import` / `export`): DOM, events, event delegation
+- `fetch` with `async` / `await` and JSON
+- `localStorage` (token and cart), `setInterval` (auto-refresh)
 
 **Hosting:**
 - Vercel (frontend)
@@ -131,7 +136,7 @@ food-delivery-api/
 │   ├── database.py             # engine, session, Base, SessionDep
 │   ├── security.py             # Argon2 password hashing, JWT create / decode
 │   ├── dependencies.py         # CurrentUser, AdminUser, CourierUser, require_roles(...)
-│   ├── seed.py                 # sample restaurants and one account per role
+│   ├── seed.py                 # creates the first admin account
 │   ├── models/                 # SQLAlchemy 2.0 models = tables
 │   ├── schemas/                # Pydantic models (Create / Update / Response), stats.py
 │   ├── routers/                # HTTP endpoints: auth, users, restaurants, menu_items, customers,
@@ -139,15 +144,18 @@ food-delivery-api/
 │   └── services/               # business rules + database queries (one file per resource)
 ├── alembic/versions/           # 4 migrations
 ├── tests/                      # conftest.py, test_auth.py, test_permissions.py, test_roles.py
-├── frontend/                   # React app
-│   └── src/
+├── frontend/                   # plain HTML / CSS / JavaScript site
+│   ├── index.html, restaurant.html, login.html, ...   # 15 pages, one HTML file each
+│   ├── css/style.css           # all styles (variables, flex, grid, responsive)
+│   └── js/
+│       ├── config.js           # API address (localhost or the Render address)
 │       ├── api.js              # fetch wrapper: base URL, JWT header, error messages, 401 handling
-│       ├── AuthContext.jsx     # logged-in user, login (email or username), register, roles
-│       ├── CartContext.jsx     # cart saved in localStorage
-│       ├── ToastContext.jsx    # pop-up messages
-│       ├── hooks.js            # useApi (loading/error/data + auto-refresh), useAction (no double submit), useDebounce
-│       ├── components/         # Navbar, ProtectedRoute, OrderActions, OrderProgress, Charts, PageState ...
-│       └── pages/              # public + customer pages, owner/, courier/, admin/
+│       ├── auth.js             # login (email or username), register, logout, current user
+│       ├── cart.js             # cart saved in localStorage
+│       ├── ui.js               # escapeHtml, formatPrice, toasts, loading/error/empty HTML, whileBusy, debounce
+│       ├── layout.js           # navbar per role + initPage(): guests to login, wrong role -> message
+│       ├── orders.js           # order cards, progress bar, buttons allowed for each role
+│       └── pages/              # one module per page: restaurants.js, order.js, owner.js, courier.js, admin*.js ...
 ├── render.yaml                 # Render deployment of the backend
 ├── requirements.txt
 └── .env.example
@@ -207,14 +215,18 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env            # then edit DATABASE_URL, SECRET_KEY, TEST_DATABASE_URL
 alembic upgrade head            # create / update the tables
-python -m app.seed              # optional: sample data + one account per role
+python -m app.seed              # creates the first admin account (only if it does not exist)
 uvicorn app.main:app --reload   # http://127.0.0.1:8000/docs
 ```
 `SECRET_KEY` must be at least 32 characters, otherwise the app refuses to start.
 Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`.
 The `.env` file is in `.gitignore`.
 
-**Sample accounts** (created by `python -m app.seed`). You can log in with the email or the username:
+**Data lives only in the database.** `python -m app.seed` creates just the first admin
+(sign up always creates a customer, so an admin cannot be made any other way).
+Restaurants, menus, couriers and staff accounts are added through the site: the admin pages and the owner's Manage page.
+
+**Accounts in our database.** You can log in with the email or the username:
 
 | Role | Email | Password |
 |------|-------|----------|
@@ -223,7 +235,7 @@ The `.env` file is in `.gitignore`.
 | courier `daniyar` (on shift) | `courier@fooddelivery.com` | `courier12345` |
 | admin | `admin@fooddelivery.com` | `admin12345` (or `ADMIN_PASSWORD`) |
 
-**Sample restaurants** (real places in Almaty; all prices are in tenge, ₸). The menus and addresses are real.
+**Restaurants in our database** (real places in Almaty; all prices are in tenge, ₸). The menus and addresses are real.
 The delivery fees and minimum orders are example values chosen by us.
 
 | id | Restaurant | Cuisine | Address | Delivery fee | Min. order | Menu categories |
@@ -233,17 +245,24 @@ The delivery fees and minimum orders are example values chosen by us.
 | 3 | Okadzaki | Sushi & Pizza | Розыбакиев көшесі 336/5 | 700 ₸ | 4 000 ₸ | Роллдар, Пицца |
 | 4 | Popeyes | Fried Chicken | Абай даңғылы 44А, Promenade | 600 ₸ | 3 000 ₸ | Комбо, Тауық тағамдары |
 
-The seed matches restaurants and accounts by name, email and username. Running it again only adds what is missing.
+To copy all this data into another database (for example Neon), use PostgreSQL's own tools:
+
+```bash
+pg_dump --data-only --no-owner "postgresql://localhost/food_delivery" > data.sql
+psql "<the other database's connection string>" -f data.sql    # after alembic upgrade head there
+```
 
 ### 3. Frontend (second terminal)
 ```bash
 cd frontend
-npm install
-cp .env.example .env            # VITE_API_URL=http://localhost:8000
-npm run dev                     # http://localhost:5173
+python3 -m http.server 5173     # open http://localhost:5173
 ```
-In development, the login page shows one-click buttons for the sample accounts.
-They are not shown in the production build.
+Nothing to install: the browser loads the HTML, CSS and JS files directly.
+A small web server is still needed because browsers do not load ES modules from `file://`.
+(The VS Code "Live Server" extension works too.)
+
+On `localhost` the site talks to `http://localhost:8000` and the login page shows one-click buttons
+for the sample accounts. On any other address it uses the online API from `js/config.js` and hides the buttons.
 
 ### 4. Tests
 ```bash
@@ -255,22 +274,27 @@ The tests delete all data in `TEST_DATABASE_URL`, so it must be a separate datab
 
 | Page | Who | What it does |
 |------|-----|--------------|
-| Restaurants `/` | everyone | Search (debounced), cuisine chips, "open now", sort by name / rating / fee / newest. Cards show rating, fee and minimum order. |
-| Restaurant `/restaurants/:id` | everyone | Menu grouped by category. The cart is saved in localStorage and shows the food total, the delivery fee and the minimum order warning. Reviews have a "show more" button. |
-| Log in / Sign up | guests | Log in with email or username. Sign up with a username and a profile. |
-| Order `/orders/:id` | the order's people | Progress bar and items with the fee. History says who changed each status. Shows only the buttons the role may use. Refreshes every 10 s while the order is active. Review form. |
-| Orders `/orders` | all roles | The backend chooses which orders you see. Status filter, pages, refreshes every 15 s. |
-| Account `/profile` | all roles | Account info, delivery profile (customers), change password. |
-| Owner dashboard `/owner` | owner | Own restaurants with quick stats. **Order board**: New → In the kitchen → On the way, with Confirm / Prepare / Cancel buttons. |
-| Manage restaurant `/manage/restaurants/:id` | owner (own), admin | Stats (status bars, best sellers), open / closed switch, fees, menu editor with categories. Admins can also change the owner. |
-| Courier `/courier` | courier | Start / end shift, current delivery (Picked up → Delivered), orders waiting for a courier (Take), earnings. |
-| Admin `/admin`, `/admin/*` | admin | Overview charts, users (create owner / courier / admin, enable / disable), restaurants, couriers, customers. |
+| Restaurants `index.html` | everyone | Search (debounced), cuisine chips, "open now", sort by name / rating / fee / newest. Cards show rating, fee and minimum order. |
+| Restaurant `restaurant.html?id=1` | everyone | Menu grouped by category. The cart is saved in localStorage and shows the food total, the delivery fee and the minimum order warning. Reviews have a "show more" button. |
+| Log in / Sign up `login.html`, `register.html` | guests | Log in with email or username. Sign up with a username and a profile. |
+| Order `order.html?id=5` | the order's people | Progress bar and items with the fee. History says who changed each status. Shows only the buttons the role may use. Refreshes every 10 s while the order is active. Review form with a star picker. |
+| Orders `orders.html` | all roles | The backend chooses which orders you see. Status filter, pages, refreshes every 15 s. |
+| Account `profile.html` | all roles | Account info, delivery profile (customers), change password. |
+| Owner dashboard `owner.html` | owner | Own restaurants with quick stats. **Order board**: New → In the kitchen → On the way, with Confirm / Prepare / Cancel buttons. |
+| Manage restaurant `manage.html?id=1` | owner (own), admin | Stats (status bars, best sellers), open / closed switch, fees, menu editor with categories. Admins can also change the owner. |
+| Courier `courier.html` | courier | Start / end shift, current delivery (Picked up → Delivered), orders waiting for a courier (Take), earnings. |
+| Admin `admin*.html` | admin | Overview charts, users (create owner / courier / admin, enable / disable), restaurants, couriers, customers. |
+
+**How every page works:** the HTML file has the static layout; its module in `js/pages/` calls
+`initPage({ roles })`, loads data with `fetch` and builds the lists with template strings.
 
 **UI rules used everywhere:**
-- Every page that loads data has a **loading**, **error** (with "Try again") and **empty** state.
-- Buttons are disabled while a request runs (`useAction`), so a double click cannot send the request twice.
-- 422 validation errors are shown per field.
-- A 401 logs the user out.
+- Every value from the API goes through `escapeHtml()` before it is put into `innerHTML` (protection against XSS).
+- Every page that loads data has a **loading**, **error** and **empty** state.
+- Buttons are disabled while a request runs (`whileBusy`), so a double click cannot send the request twice.
+- One listener per list handles all its buttons (event delegation with `data-action` attributes).
+- Auto-refresh (`every()`) skips the check while the browser tab is hidden.
+- A 401 logs the user out and sends them to the login page.
 - The pages hide buttons a role cannot use, but the **backend checks every request again**.
 
 ## Deployment
@@ -279,11 +303,11 @@ The tests delete all data in `TEST_DATABASE_URL`, so it must be a separate datab
 |------|----------|----------|
 | Database | **Neon** | create a project, copy the connection string |
 | Backend | **Render** (`render.yaml`) | `DATABASE_URL` = Neon string, `SECRET_KEY` (generated), `CORS_ORIGINS` = Vercel address, `ADMIN_PASSWORD` |
-| Frontend | **Vercel** | Root Directory `frontend`, `VITE_API_URL` = Render address |
+| Frontend | **Vercel** | Root Directory `frontend`, Framework "Other", no build command. Put the Render address into `ONLINE_API_URL` in `frontend/js/config.js` |
 
 On every deploy, Render runs three commands in order:
 1. `alembic upgrade head`
-2. `python -m app.seed`, which only adds missing sample data
+2. `python -m app.seed`, which creates the admin account if it is missing
 3. Uvicorn
 
 Secrets are set only in the platforms' dashboards.
@@ -424,7 +448,7 @@ Every change is saved together with a history record of who made it, in **one co
 
 ## Swagger testing scenario
 
-Run `alembic upgrade head` and `python -m app.seed`, then open `/docs`.
+Run `alembic upgrade head` and `python -m app.seed` (first admin), then open `/docs`. The steps below use the restaurants from our database.
 
 **How to log in:**
 1. Click **Authorize**.
@@ -492,7 +516,12 @@ To switch users, click **Authorize → Logout** and log in again.
 | CORS is not authorization | `app/main.py`: explicit origins, methods and headers |
 | SQLAlchemy 2.0, constraints, race conditions | `Mapped` models, named constraints, `IntegrityError` → 409 |
 | Aggregation queries | `stats_service.py`, ratings in `restaurant_service.attach_ratings` |
-| Frontend: UI states, error handling, no double submit | `hooks.js`, `PageState.jsx`, `api.js` |
+| HTML: pages, semantic tags, forms and validation (lectures 1–2) | `frontend/*.html` |
+| CSS: variables, Flexbox, Grid, responsive design (lectures 3–4) | `frontend/css/style.css` |
+| JavaScript: arrays (`map`, `filter`, `reduce`, `find`), objects, modules (lectures 5–6) | `frontend/js/*.js`, e.g. `cart.js`, `orders.js` |
+| DOM and browser APIs: events, delegation, `localStorage`, `URLSearchParams` (lecture 7) | `frontend/js/pages/*.js`, `cart.js`, `api.js` |
+| Async JS: `fetch`, Promises, `async` / `await`, `Promise.all`, JSON (lecture 9) | `frontend/js/api.js`, `owner.js`, `order.js` |
+| Full-stack integration: JWT in the `Authorization` header, CORS, UI states (lecture 13) | `api.js`, `auth.js`, `ui.js` |
 | Git workflow | feature branch + small commits with clear messages (see below) |
 
 ## Git workflow
@@ -501,5 +530,6 @@ To switch users, click **Authorize → Logout** and log in again.
 git switch -c feature/roles-and-dashboards
 git add app alembic tests requirements.txt && git commit -m "Add owner and courier roles, Argon2 and statistics"
 git add frontend && git commit -m "Add role dashboards, cart and live order tracking"
+git add frontend README.md && git commit -m "Rewrite the frontend in plain HTML, CSS and JavaScript"
 git push -u origin feature/roles-and-dashboards     # then open a pull request and merge into main
 ```

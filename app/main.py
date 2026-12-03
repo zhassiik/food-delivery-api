@@ -15,7 +15,7 @@ app = FastAPI(
 )
 
 # CORS: the browser lets a website call this API only if the website's origin is in this list.
-# The React frontend runs on another origin (localhost:5173 locally, *.vercel.app online).
+# The HTML/JS frontend runs on another origin (localhost:5173 locally, *.vercel.app online).
 # CORS is a browser rule, NOT a permission check: every endpoint still checks the JWT and the role.
 app.add_middleware(
     CORSMiddleware,

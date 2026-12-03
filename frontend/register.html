@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign up · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <div class="auth-box">
+      <div class="card">
+        <h1>Create an account</h1>
+        <p class="muted">Order food from the best places in town.</p>
+        <div id="message"></div>
+        <form id="register-form" class="form">
+          <label>Email <input name="email" type="email" required autocomplete="email" /></label>
+          <label>Username
+            <input name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+"
+                   title="Letters, numbers and _ only" autocomplete="username" />
+          </label>
+          <label>Password (at least 8 characters)
+            <input name="password" type="password" required minlength="8" autocomplete="new-password" />
+          </label>
+          <hr />
+          <label>Full name <input name="name" required autocomplete="name" /></label>
+          <label>Phone <input name="phone" required minlength="3" autocomplete="tel" /></label>
+          <label>Delivery address <input name="address" required autocomplete="street-address" /></label>
+          <button class="btn" type="submit">Sign up</button>
+        </form>
+        <p class="small muted">Already have an account? <a href="login.html">Log in</a></p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/register.js"></script>
+</body>
+</html>

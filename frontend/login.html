@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in · Food Delivery</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container" id="app">
+    <div class="auth-box">
+      <div class="card">
+        <h1>Log in</h1>
+        <p class="muted">Welcome back! Use your email or username.</p>
+        <div id="message"></div>
+        <form id="login-form" class="form">
+          <label>Email or username <input name="username" required autocomplete="username" /></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+          <button class="btn" type="submit">Log in</button>
+        </form>
+        <p class="small muted">No account yet? <a href="register.html">Create one</a></p>
+      </div>
+      <div class="card demo" id="demo" hidden></div>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>
