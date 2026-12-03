@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     # Websites allowed to call the API from the browser, separated by commas
     cors_origins: str = "http://localhost:5173"
 
-    # Password of the sample admin created by "python -m app.seed"
+    # Password of the first admin created by "python -m app.seed"
     admin_password: str = "admin12345"
 
     @field_validator("database_url")
