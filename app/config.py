@@ -29,9 +29,12 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def use_postgresql_scheme(cls, value):
-        # Some hosting providers give "postgres://...", SQLAlchemy needs "postgresql://..."
-        if value.startswith("postgres://"):
-            value = value.replace("postgres://", "postgresql://", 1)
+        # Hosting providers (Render, Neon) give "postgres://..." or "postgresql://...".
+        # SQLAlchemy 2.1 uses the "psycopg" (v3) driver for a plain "postgresql://",
+        # but we install psycopg2, so the driver is written into the address explicitly.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                value = "postgresql+psycopg2://" + value[len(prefix):]
         return value
 
     @field_validator("secret_key")
