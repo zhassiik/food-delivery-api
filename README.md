@@ -1,8 +1,8 @@
 # Food Delivery Service
 
 > **Live demo**
-> - Website (Render): **LIVE_URL**
-> - API docs (Swagger): **LIVE_URL/docs**
+> - Website (Render): **https://food-delivery-api-1kvq.onrender.com**
+> - API docs (Swagger): **https://food-delivery-api-1kvq.onrender.com/docs**
 >
 > The free Render server sleeps when nobody uses it: the first request can take up to a minute.
 
